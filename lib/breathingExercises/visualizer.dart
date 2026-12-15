@@ -65,17 +65,98 @@ class BreathingVisualizer extends StatelessWidget {
             color: Theme.of(context).colorScheme.primary,
           ),
         ),
-        AnimatedContainer(
+        _ScaleCircle(
           curve: Curves.easeInOutQuad,
           duration: duration,
-          width: resolvedBase * desiredScale,
-          height: resolvedBase * desiredScale,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            color: Theme.of(context).colorScheme.onPrimaryContainer,
-          ),
+          size: resolvedBase * desiredScale,
+          color: Theme.of(context).colorScheme.onPrimaryContainer,
         ),
       ],
+    );
+  }
+}
+
+/// Circle that animates its diameter to [size] over [duration].
+///
+/// Unlike [AnimatedContainer], the controller uses
+/// [AnimationBehavior.preserve] so the animation still plays when the system
+/// "reduce animations" accessibility setting is enabled. The breathing guide
+/// is functional rather than decorative: its timing conveys when to inhale
+/// and exhale, so it must not be collapsed to an instant jump.
+class _ScaleCircle extends StatefulWidget {
+  final double size;
+  final Duration duration;
+  final Curve curve;
+  final Color color;
+
+  const _ScaleCircle({
+    required this.size,
+    required this.duration,
+    required this.curve,
+    required this.color,
+  });
+
+  @override
+  State<_ScaleCircle> createState() => _ScaleCircleState();
+}
+
+class _ScaleCircleState extends State<_ScaleCircle>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late double _from;
+  late double _to;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      animationBehavior: AnimationBehavior.preserve,
+    );
+    _from = _to = widget.size;
+  }
+
+  @override
+  void didUpdateWidget(_ScaleCircle old) {
+    super.didUpdateWidget(old);
+    if (widget.size == _to) return;
+    final current = _currentSize();
+    _from = current;
+    _to = widget.size;
+    if (widget.duration == Duration.zero) {
+      _controller.value = 1.0;
+    } else {
+      _controller.duration = widget.duration;
+      _controller.forward(from: 0.0);
+    }
+  }
+
+  double _currentSize() {
+    final t = widget.curve.transform(_controller.value);
+    return _from + (_to - _from) * t;
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final size = _controller.value < 1.0 ? _currentSize() : _to;
+        return Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: widget.color,
+          ),
+        );
+      },
     );
   }
 }
