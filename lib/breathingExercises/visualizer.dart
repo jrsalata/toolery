@@ -147,13 +147,14 @@ class _ScaleCircleState extends State<_ScaleCircle>
     return AnimatedBuilder(
       animation: _controller,
       builder: (context, _) {
-        final size = _controller.isAnimating || _controller.value < 1.0
-            ? _currentSize()
-            : _to;
+        final size = _controller.value < 1.0 ? _currentSize() : _to;
         return Container(
           width: size,
           height: size,
-          decoration: BoxDecoration(shape: BoxShape.circle, color: widget.color),
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: widget.color,
+          ),
         );
       },
     );
